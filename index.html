@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Secure Checkout</title>
+    <style>
+        /* CSS Variables for Dynamic Theming */
+        :root {
+            --primary: #2C3E50; /* Default S.L.I.C.E. Dark Blue */
+            --bg: #F4F7F6;
+            --text-main: #1A1A1A;
+            --text-muted: #7F8C8D;
+            --card-bg: #FFFFFF;
+        }
+
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { 
+            background-color: var(--bg); 
+            margin: 0; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+        }
+
+        /* Mobile-First Card Design */
+        .checkout-container { 
+            background: var(--card-bg); 
+            width: 100%; 
+            max-width: 420px; 
+            min-height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08); 
+        }
+
+        /* On larger screens, make it look like a floating modal */
+        @media (min-width: 450px) { 
+            .checkout-container { 
+                min-height: auto; 
+                border-radius: 24px; 
+                margin: 20px; 
+                overflow: hidden; 
+            } 
+        }
+
+        /* Header Section */
+        .header { 
+            background: var(--primary); 
+            color: white; 
+            padding: 40px 20px 30px; 
+            text-align: center; 
+            transition: background 0.4s ease; 
+        }
+        .merchant-name { font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.9; font-weight: 600; }
+        .amount { font-size: 48px; font-weight: 900; margin: 10px 0 0; letter-spacing: -1px; }
+        
+        /* Details Section */
+        .content { padding: 30px 25px; flex-grow: 1; display: flex; flex-direction: column; }
+        .payment-brand { text-align: center; font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 25px; transition: color 0.4s ease;}
+        
+        .info-row { display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid #EAEAEA; font-size: 15px; }
+        .info-label { color: var(--text-muted); }
+        .info-value { font-weight: 600; color: var(--text-main); text-align: right; word-break: break-all; max-width: 60%; }
+
+        /* Action Button */
+        .btn-container { margin-top: 40px; margin-bottom: 20px; }
+        .btn { 
+            background: var(--primary); 
+            color: white; 
+            border: none; 
+            padding: 18px; 
+            width: 100%; 
+            border-radius: 14px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            gap: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.8; cursor: not-allowed; transform: none; }
+
+        /* Loading Spinner */
+        .spinner { 
+            width: 22px; height: 22px; 
+            border: 3px solid rgba(255,255,255,0.3); 
+            border-top-color: white; 
+            border-radius: 50%; 
+            animation: spin 1s linear infinite; 
+            display: none; 
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Security Footer */
+        .footer { text-align: center; padding: 20px; font-size: 12px; color: #BDC3C7; display: flex; align-items: center; justify-content: center; gap: 5px; }
+
+        /* Success State UI */
+        #successScreen { display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 60px 20px; text-align: center; }
+        .check-circle { width: 90px; height: 90px; background: #27AE60; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-bottom: 25px; box-shadow: 0 10px 20px rgba(39, 174, 96, 0.2); }
+        .check-icon { color: white; font-size: 45px; font-weight: bold; }
+        .success-title { font-size: 24px; font-weight: 800; color: var(--text-main); margin: 0 0 10px; }
+        .success-desc { font-size: 15px; color: var(--text-muted); line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+    <div class="checkout-container">
+        
+        <div id="checkoutScreen">
+            <div class="header" id="headerBg">
+                <div class="merchant-name">S.L.I.C.E. Enterprise</div>
+                <div class="amount" id="displayAmount">₱0.00</div>
+            </div>
+
+            <div class="content">
+                <div class="payment-brand" id="brandTitle">Secure E-Wallet Payment</div>
+                
+                <div class="info-row">
+                    <span class="info-label">Merchant</span>
+                    <span class="info-value">SLICE POS System</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Reference</span>
+                    <span class="info-value" id="displayRef">---</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Date</span>
+                    <span class="info-value" id="displayDate">---</span>
+                </div>
+
+                <div class="btn-container">
+                    <button class="btn" id="payBtn" onclick="processPayment()">
+                        <span id="btnText">AUTHORIZE PAYMENT</span>
+                        <div class="spinner" id="btnSpinner"></div>
+                    </button>
+                </div>
+
+                <div class="footer">
+                    <span>🔒 End-to-End Encrypted</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="successScreen">
+            <div class="check-circle">
+                <span class="check-icon">✓</span>
+            </div>
+            <h2 class="success-title">Payment Successful</h2>
+            <p class="success-desc">Your payment has been securely routed to the merchant.<br><br>Please show this screen to the cashier to print your receipt.</p>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. Read the data from the POS System's generated URL
+        const params = new URLSearchParams(window.location.search);
+        const amount = params.get('amount') || '0.00';
+        const method = params.get('method') ? params.get('method').toLowerCase() : 'ewallet';
+        const ref = params.get('ref') || 'SIMULATED-TEST';
+
+        // 2. Populate the HTML elements
+        document.getElementById('displayAmount').innerText = '₱' + amount;
+        document.getElementById('displayRef').innerText = ref;
+        
+        // Format today's date
+        const options = { year: 'numeric', month: 'short', day: 'numeric' };
+        document.getElementById('displayDate').innerText = new Date().toLocaleDateString('en-US', options);
+
+        // 3. DYNAMIC THEMING LOGIC
+        const root = document.documentElement;
+        const brandTitle = document.getElementById('brandTitle');
+        const btnText = document.getElementById('btnText');
+
+        if (method.includes('gcash')) {
+            // Apply GCash Branding
+            root.style.setProperty('--primary', '#007DFE');
+            brandTitle.innerText = "GCash WebPay";
+            btnText.innerText = "PAY WITH GCASH";
+        } 
+        else if (method.includes('maya')) {
+            // Apply Maya Branding
+            root.style.setProperty('--primary', '#000000'); // Maya uses a sleek black/green aesthetic
+            brandTitle.innerText = "Maya Secure Checkout";
+            btnText.innerText = "PAY WITH MAYA";
+        }
+
+        // 4. Simulate the Payment Process
+        function processPayment() {
+            const btn = document.getElementById('payBtn');
+            const btnTextEl = document.getElementById('btnText');
+            const spinner = document.getElementById('btnSpinner');
+
+            // Set Loading State
+            btn.disabled = true;
+            btnTextEl.innerText = "PROCESSING...";
+            spinner.style.display = "block";
+
+            // Wait 2 seconds, then transition to the Success Screen
+            setTimeout(() => {
+                document.getElementById('checkoutScreen').style.display = 'none';
+                document.getElementById('successScreen').style.display = 'flex';
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
